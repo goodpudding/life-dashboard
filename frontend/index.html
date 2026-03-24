@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cleowd Life Dashboard</title>
+  <style>
+    :root { --bg:#0f1220; --panel:#171b2e; --panel2:#1f2540; --text:#e8ecff; --muted:#a8b0d8; --accent:#7aa2ff; --green:#67d39a; --yellow:#f0c96a; --red:#ff7a90; --border:#2b3357; }
+    *{box-sizing:border-box} body{margin:0;font-family:Inter,system-ui,sans-serif;background:linear-gradient(180deg,#0b0f1c 0%,var(--bg) 100%);color:var(--text)}
+    .wrap{max-width:1240px;margin:0 auto;padding:18px}.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}.card{background:rgba(23,27,46,.96);border:1px solid var(--border);border-radius:16px;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+    .span-3{grid-column:span 3}.span-4{grid-column:span 4}.span-6{grid-column:span 6}.span-12{grid-column:span 12}.label{color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.08em}.stat{font-size:28px;font-weight:700;margin-top:8px}.list{display:flex;flex-direction:column;gap:10px;margin-top:12px}.item{background:var(--panel2);border:1px solid var(--border);border-radius:12px;padding:12px}.title{font-weight:600}.meta{color:var(--muted);font-size:13px;margin-top:4px}.sub{color:var(--muted);margin-bottom:18px}.toolbar{display:flex;gap:12px;align-items:center;margin-bottom:16px;flex-wrap:wrap}button{background:var(--accent);color:#0b1020;border:0;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer}.badge{display:inline-block;border-radius:999px;padding:4px 8px;font-size:12px;margin-right:6px;border:1px solid var(--border)}.security{background:rgba(255,122,144,.15);color:var(--red)}.calendar_candidate{background:rgba(240,201,106,.15);color:var(--yellow)}.person_or_org{background:rgba(103,211,154,.15);color:var(--green)}.marketing{background:rgba(122,162,255,.12);color:var(--accent)}.check{display:flex;align-items:center;gap:10px}.check input{width:20px;height:20px}.muted-list{white-space:pre-wrap;color:var(--muted);line-height:1.45}.error{color:var(--red);white-space:pre-wrap}
+    @media (max-width:900px){.span-3,.span-4,.span-6,.span-12{grid-column:span 12}.wrap{padding:12px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Cleowd Life Dashboard</h1>
+    <div class="sub">Calendar, inbox, habits, deadlines, and the boring life stuff that still matters.</div>
+    <div class="toolbar"><button onclick="loadData()">Refresh</button><div id="generated" class="sub"></div></div>
+    <div id="error" class="error"></div>
+    <div class="grid">
+      <div class="card span-3"><div class="label">Upcoming events</div><div id="count-events" class="stat">-</div></div>
+      <div class="card span-3"><div class="label">Inbox scanned</div><div id="count-emails" class="stat">-</div></div>
+      <div class="card span-3"><div class="label">Unread</div><div id="count-unread" class="stat">-</div></div>
+      <div class="card span-3"><div class="label">Daily checklist</div><div id="count-daily" class="stat">-</div></div>
+
+      <div class="card span-6"><div class="label">Top 3 today</div><div id="top3-list" class="list"></div></div>
+      <div class="card span-6"><div class="label">Overdue / dragging</div><div id="overdue-list" class="list"></div></div>
+
+      <div class="card span-6"><div class="label">Needs attention</div><div id="attention-list" class="list"></div></div>
+      <div class="card span-6"><div class="label">Daily checklist</div><div id="daily-list" class="list"></div></div>
+
+      <div class="card span-6"><div class="label">Next 14 days</div><div id="calendar-list" class="list"></div></div>
+      <div class="card span-6"><div class="label">Possible calendar items</div><div id="calendar-candidate-list" class="list"></div></div>
+
+      <div class="card span-6"><div class="label">Security / urgent</div><div id="security-list" class="list"></div></div>
+      <div class="card span-6"><div class="label">Real people / likely useful</div><div id="people-list" class="list"></div></div>
+
+      <div class="card span-6"><div class="label">Personal goals</div><div id="goals-list" class="muted-list"></div></div>
+      <div class="card span-6"><div class="label">Maintenance / appointments / recurring admin</div><div id="maintenance-list" class="muted-list"></div></div>
+    </div>
+  </div>
+  <script>
+    function esc(s){return (s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+    function box(html){return `<div class="item">${html}</div>`;}
+    function renderList(id, items, type){const el=document.getElementById(id); if(!items.length){el.innerHTML=box('<div class="meta">Nothing here.</div>'); return;} el.innerHTML=items.map(item=>{ if(type==='calendar') return box(`<div class="title">${esc(item.summary)}</div><div class="meta">${esc(item.start)} ${item.location ? '• '+esc(item.location):''}</div>`); if(type==='attention') return box(`<div class="title">${esc(item.text)}</div><div class="meta">${esc(item.type)}</div>`); if(type==='simple') return box(`<div class="title">${esc(item.text)}</div>${item.why?`<div class="meta">${esc(item.why)}</div>`:''}`); return box(`<div><span class="badge ${esc(item.category)}">${esc(item.category)}</span>${item.unread?'<span class="badge">unread</span>':''}</div><div class="title">${esc(item.subject)}</div><div class="meta">${esc(item.from)}</div><div class="meta">${esc(item.date)}</div>`); }).join(''); }
+    function renderChecklist(items){const el=document.getElementById('daily-list'); el.innerHTML=items.map(item=>box(`<label class="check"><input type="checkbox" ${item.done?'checked':''} onchange="toggleItem('${encodeURIComponent(item.text)}', this.checked)"><span>${esc(item.text)}</span></label>`)).join('');}
+    async function toggleItem(encodedItem, done){const item=decodeURIComponent(encodedItem); await fetch('/api/checklist',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({item,done})}); loadData();}
+    async function loadData(){document.getElementById('error').textContent=''; const res=await fetch('/api/summary'); const data=await res.json(); if(!data.ok){document.getElementById('error').textContent='Dashboard error: '+(data.error||'Unknown error'); return;} document.getElementById('generated').textContent='Updated: '+data.generatedAt; document.getElementById('count-events').textContent=data.counts.events; document.getElementById('count-emails').textContent=data.counts.emails; document.getElementById('count-unread').textContent=data.counts.unread; document.getElementById('count-daily').textContent=`${data.counts.dailyDone}/${data.counts.dailyTotal}`; renderList('top3-list', data.top3, 'simple'); renderList('overdue-list', data.overdue, 'simple'); renderList('attention-list', data.needsAttention, 'attention'); renderChecklist(data.daily); renderList('calendar-list', data.calendar, 'calendar'); renderList('calendar-candidate-list', data.emails.filter(e=>e.category==='calendar_candidate').slice(0,12)); renderList('security-list', data.emails.filter(e=>e.category==='security').slice(0,8)); renderList('people-list', data.emails.filter(e=>e.category==='person_or_org').slice(0,12)); document.getElementById('goals-list').textContent=data.goals.join('\n'); document.getElementById('maintenance-list').textContent=data.maintenance.join('\n');}
+    loadData();
+  </script>
+</body>
+</html>
